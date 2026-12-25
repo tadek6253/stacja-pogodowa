@@ -4,40 +4,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moja stacja pogodowa</title>
+<title>Stacja pogodowa</title>
 <style>
 body {
   background: white;
   color: black;
   font-family: Arial, sans-serif;
   text-align: center;
-  margin: 15px;
+  margin: 12px;
 }
-h1 {
-  font-size: 30px;
-  margin-bottom: 5px;
+h1 { font-size: 25px; margin: 5px; }
+#clock { font-size: 76px; font-weight: bold; margin-top: 20px; }
+#date { font-size: 22px; margin-top: 5px; }
+.line { border-top: 2px solid black; margin: 20px 5px; }
+#place { font-size: 26px; font-weight: bold; }
+#temp { font-size: 65px; font-weight: bold; margin: 12px; }
+#description { font-size: 23px; }
+.details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
 }
-#clock {
-  font-size: 76px;
-  font-weight: bold;
-  margin-top: 35px;
-}
-#date {
-  font-size: 25px;
-  margin-top: 10px;
-}
-.line {
-  border-top: 2px solid black;
-  margin: 35px 10px;
-}
-#place {
-  font-size: 28px;
-  font-weight: bold;
-}
-#message {
-  font-size: 19px;
-  margin-top: 25px;
-}
+.item { border: 2px solid black; padding: 10px 4px; }
+.value { font-size: 26px; font-weight: bold; }
+.caption { font-size: 17px; }
+#forecast { font-size: 19px; margin-top: 18px; }
 </style>
 </head>
 <body>
@@ -49,26 +41,84 @@ h1 {
 <div class="line"></div>
 
 <div id="place">DZIAŁDOWO</div>
-<div id="message">Wkrótce dodamy pogodę</div>
+<div id="temp">--°C</div>
+<div id="description">Pobieranie pogody...</div>
+
+<div class="details">
+  <div class="item">
+    <div class="value" id="humidity">--%</div>
+    <div class="caption">Wilgotność</div>
+  </div>
+  <div class="item">
+    <div class="value" id="pressure">-- hPa</div>
+    <div class="caption">Ciśnienie</div>
+  </div>
+  <div class="item">
+    <div class="value" id="wind">-- km/h</div>
+    <div class="caption">Wiatr</div>
+  </div>
+  <div class="item">
+    <div class="value" id="sun">--</div>
+    <div class="caption">Zachód słońca</div>
+  </div>
+</div>
+
+<div id="forecast">Prognoza będzie dostępna po pobraniu danych.</div>
 
 <script>
 function updateClock() {
   var now = new Date();
   document.getElementById("clock").textContent =
-    now.toLocaleTimeString("pl-PL", {
-      hour: "2-digit",
-      minute: "2-digit"
-    });
+    now.toLocaleTimeString("pl-PL", {hour:"2-digit", minute:"2-digit"});
   document.getElementById("date").textContent =
     now.toLocaleDateString("pl-PL", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
+      weekday:"long", day:"numeric", month:"long", year:"numeric"
     });
 }
+
+function getWeather() {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=53.2394&longitude=20.1700&current=temperature_2m,relative_humidity_2m,apparent_temperature,pressure_msl,wind_speed_10m,weather_code&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FWarsaw&forecast_days=3";
+
+  fetch(url)
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+      var c = data.current;
+      var d = data.daily;
+
+      document.getElementById("temp").textContent =
+        Math.round(c.temperature_2m) + "°C";
+      document.getElementById("humidity").textContent =
+        c.relative_humidity_2m + "%";
+      document.getElementById("pressure").textContent =
+        Math.round(c.pressure_msl) + " hPa";
+      document.getElementById("wind").textContent =
+        Math.round(c.wind_speed_10m) + " km/h";
+
+      document.getElementById("description").textContent =
+        "Odczuwalna: " + Math.round(c.apparent_temperature) + "°C";
+
+      document.getElementById("sun").textContent =
+        d.sunset[0].substring(11,16);
+
+      var forecast = "";
+      for (var i = 0; i < 3; i++) {
+        forecast += "<p>" + d.time[i] + "<br>" +
+          Math.round(d.temperature_2m_min[i]) + "° / " +
+          Math.round(d.temperature_2m_max[i]) + "°</p>";
+      }
+      document.getElementById("forecast").innerHTML =
+        "<b>PROGNOZA</b>" + forecast;
+    })
+    .catch(function() {
+      document.getElementById("description").textContent =
+        "Brak połączenia z pogodą";
+    });
+}
+
 updateClock();
 setInterval(updateClock, 30000);
+getWeather();
+setInterval(getWeather, 1800000);
 </script>
 
 </body>
