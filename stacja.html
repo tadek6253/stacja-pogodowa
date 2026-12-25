@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moja stacja pogodowa</title>
+<style>
+body {
+  background: white;
+  color: black;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 15px;
+}
+h1 {
+  font-size: 30px;
+  margin-bottom: 5px;
+}
+#clock {
+  font-size: 76px;
+  font-weight: bold;
+  margin-top: 35px;
+}
+#date {
+  font-size: 25px;
+  margin-top: 10px;
+}
+.line {
+  border-top: 2px solid black;
+  margin: 35px 10px;
+}
+#place {
+  font-size: 28px;
+  font-weight: bold;
+}
+#message {
+  font-size: 19px;
+  margin-top: 25px;
+}
+</style>
+</head>
+<body>
+
+<h1>MOJA STACJA POGODOWA</h1>
+<div id="clock">--:--</div>
+<div id="date"></div>
+
+<div class="line"></div>
+
+<div id="place">DZIAŁDOWO</div>
+<div id="message">Wkrótce dodamy pogodę</div>
+
+<script>
+function updateClock() {
+  var now = new Date();
+  document.getElementById("clock").textContent =
+    now.toLocaleTimeString("pl-PL", {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("pl-PL", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+}
+updateClock();
+setInterval(updateClock, 30000);
+</script>
+
+</body>
+</html>
