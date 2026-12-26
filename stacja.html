@@ -7,9 +7,7 @@
 <title>Zegar i pogoda</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -34,7 +32,7 @@ body {
 
 .line {
   border-top: 2px solid black;
-  margin: 9px 0;
+  margin: 10px 0;
 }
 
 #temp {
@@ -58,58 +56,75 @@ body {
   width: 33.33%;
   text-align: center;
   vertical-align: middle;
-  padding: 5px 1px;
+  padding: 8px 0;
 }
 
 .value {
   font-size: 27px;
   font-weight: bold;
+  text-align: center;
 }
 
 .caption {
   font-size: 16px;
-  margin-top: 3px;
+  text-align: center;
+  margin-top: 4px;
+}
+
+.wind-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+}
+
+#windArrow {
+  display: inline-block;
+  position: relative;
+  width: 28px;
+  height: 34px;
+  margin-right: 5px;
+  transform-origin: center center;
+}
+
+#windArrow:before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 9px;
+  width: 4px;
+  height: 24px;
+  background: black;
+}
+
+#windArrow:after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 13px solid black;
 }
 
 .sun-title {
   font-size: 18px;
   font-weight: bold;
-  margin: 5px 0;
+  margin: 7px 0;
+  text-align: center;
 }
 
 #sun {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: bold;
-}
-
-h2 {
-  font-size: 22px;
-  margin: 8px 0;
-}
-
-#forecast {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-#forecast td {
-  width: 33.33%;
   text-align: center;
-  vertical-align: middle;
-  font-size: 19px;
-  line-height: 1.5;
-  padding: 4px 1px;
-}
-
-.day-date {
-  font-size: 21px;
-  font-weight: bold;
 }
 
 #status {
   font-size: 13px;
-  margin-top: 8px;
+  margin-top: 12px;
 }
 </style>
 </head>
@@ -132,12 +147,19 @@ h2 {
   <div class="value" id="humidity">--%</div>
   <div class="caption">Wilgotność</div>
 </td>
+
 <td>
   <div class="value" id="pressure">----</div>
   <div class="caption">Ciśnienie hPa</div>
 </td>
+
 <td>
-  <div class="value" id="wind">--</div>
+  <div class="value">
+    <div class="wind-box">
+      <span id="windArrow"></span>
+      <span id="wind">--</span>
+    </div>
+  </div>
   <div class="caption">Wiatr km/h</div>
 </td>
 </tr>
@@ -148,93 +170,62 @@ h2 {
 <div class="sun-title">ZACHÓD SŁOŃCA</div>
 <div id="sun">--:--</div>
 
-<div class="line"></div>
-
-<h2>PROGNOZA NA 3 DNI</h2>
-
-<table id="forecast">
-<tr>
-<td>--</td>
-<td>--</td>
-<td>--</td>
-</tr>
-</table>
-
 <div id="status">Oczekiwanie na dane...</div>
 
 <script type="text/javascript">
 
-var clockStart = null;
-var clockStartTime = null;
-
 var months = [
-  "stycznia", "lutego", "marca", "kwietnia",
-  "maja", "czerwca", "lipca", "sierpnia",
-  "września", "października", "listopada", "grudnia"
+"stycznia","lutego","marca","kwietnia",
+"maja","czerwca","lipca","sierpnia",
+"września","października","listopada","grudnia"
 ];
 
 var days = [
-  "niedziela", "poniedziałek", "wtorek",
-  "środa", "czwartek", "piątek", "sobota"
+"niedziela","poniedziałek","wtorek",
+"środa","czwartek","piątek","sobota"
 ];
 
 function pad(n) {
   return n < 10 ? "0" + n : "" + n;
 }
 
-function updateClock() {
-  if (clockStart === null) {
-    return;
-  }
+/* ZEGAR - bezpośrednio z czasu Kindle */
 
-  var now = new Date().getTime();
-  var d = new Date(clockStart + now - clockStartTime);
+function updateClock() {
+  var d = new Date();
 
   document.getElementById("clock").innerHTML =
-    pad(d.getUTCHours()) + ":" +
-    pad(d.getUTCMinutes()) + ":" +
-    pad(d.getUTCSeconds());
+    pad(d.getHours()) + ":" +
+    pad(d.getMinutes()) + ":" +
+    pad(d.getSeconds());
 
   document.getElementById("date").innerHTML =
-    days[d.getUTCDay()] + ", " +
-    d.getUTCDate() + " " +
-    months[d.getUTCMonth()] + " " +
-    d.getUTCFullYear();
+    days[d.getDay()] + ", " +
+    d.getDate() + " " +
+    months[d.getMonth()] + " " +
+    d.getFullYear();
 }
 
-function setPolishClock(timeText) {
-  var parts = timeText.split("T");
+/* STRZAŁKA KIERUNKU WIATRU */
 
-  if (parts.length !== 2) {
-    return false;
-  }
+function setWindArrow(degrees) {
+  var arrow = document.getElementById("windArrow");
 
-  var dateParts = parts[0].split("-");
-  var timeParts = parts[1].split(":");
+  /* Dane meteorologiczne określają, SKĄD wieje wiatr.
+     Strzałka pokazuje, DOKĄD wieje wiatr. */
 
-  if (dateParts.length !== 3 || timeParts.length < 2) {
-    return false;
-  }
+  var angle = (Number(degrees) + 180) % 360;
 
-  var y = parseInt(dateParts[0], 10);
-  var m = parseInt(dateParts[1], 10);
-  var day = parseInt(dateParts[2], 10);
-  var h = parseInt(timeParts[0], 10);
-  var min = parseInt(timeParts[1], 10);
-  var sec = parseInt(timeParts[2] || "0", 10);
-
-  // Open-Meteo podaje już czas lokalny Polski.
-  // Nie dodajemy ani nie odejmujemy żadnej godziny.
-  clockStart = Date.UTC(y, m - 1, day, h, min, sec);
-  clockStartTime = new Date().getTime();
-
-  updateClock();
-  return true;
+  arrow.style.transform = "rotate(" + angle + "deg)";
 }
 
-function showError(message) {
+/* KOMUNIKATY */
+
+function showStatus(message) {
   document.getElementById("status").innerHTML = message;
 }
+
+/* POBIERANIE POGODY */
 
 function getWeather() {
 
@@ -245,16 +236,15 @@ function getWeather() {
   var request = new XMLHttpRequest();
 
   try {
+
     request.open("GET", url, true);
 
     request.onreadystatechange = function() {
 
-      if (request.readyState !== 4) {
-        return;
-      }
+      if (request.readyState !== 4) return;
 
       if (request.status !== 200) {
-        showError("Błąd pobierania: " + request.status);
+        showStatus("Błąd pobierania danych");
         return;
       }
 
@@ -263,21 +253,17 @@ function getWeather() {
       try {
         data = JSON.parse(request.responseText);
       } catch (e) {
-        showError("Błąd odczytu danych.");
+        showStatus("Błąd odczytu danych");
         return;
       }
 
       if (!data.current || !data.daily) {
-        showError("Brak danych pogodowych.");
+        showStatus("Brak danych pogodowych");
         return;
       }
 
       var c = data.current;
       var d = data.daily;
-
-      if (c.time) {
-        setPolishClock(c.time);
-      }
 
       if (c.temperature_2m !== undefined) {
         document.getElementById("temp").innerHTML =
@@ -299,6 +285,10 @@ function getWeather() {
           Math.round(c.wind_speed_10m);
       }
 
+      if (c.wind_direction_10m !== undefined) {
+        setWindArrow(c.wind_direction_10m);
+      }
+
       if (c.apparent_temperature !== undefined) {
         document.getElementById("description").innerHTML =
           "Odczuwalna: " +
@@ -310,46 +300,26 @@ function getWeather() {
           d.sunset[0].substring(11, 16);
       }
 
-      if (d.time && d.temperature_2m_min &&
-          d.temperature_2m_max) {
-
-        var forecast = "<tr>";
-        var i;
-
-        for (i = 0; i < 3 && i < d.time.length; i++) {
-          var p = d.time[i].split("-");
-          var dateLabel = p[2] + "." + p[1];
-
-          forecast +=
-            '<td><span class="day-date">' +
-            dateLabel + '</span><br>' +
-            Math.round(d.temperature_2m_min[i]) + "° / " +
-            Math.round(d.temperature_2m_max[i]) + "°</td>";
-        }
-
-        forecast += "</tr>";
-
-        document.getElementById("forecast").innerHTML =
-          forecast;
-      }
-
-      showError("Pogoda aktualna");
+      showStatus("Pogoda aktualna");
     };
 
     request.onerror = function() {
-      showError("Brak połączenia z pogodą.");
+      showStatus("Brak połączenia z pogodą");
     };
 
     request.send(null);
 
   } catch (e) {
-    showError("Błąd połączenia.");
+    showStatus("Błąd połączenia");
   }
 }
 
-getWeather();
+/* START */
 
+updateClock();
 setInterval(updateClock, 1000);
+
+getWeather();
 setInterval(getWeather, 30 * 60 * 1000);
 
 </script>
