@@ -13,7 +13,7 @@
 
 body {
   margin: 0;
-  padding: 10px 14px;
+  padding: 8px 10px;
   background: white;
   color: black;
   font-family: Arial, sans-serif;
@@ -24,17 +24,17 @@ body {
   font-size: 78px;
   font-weight: bold;
   line-height: 1.15;
-  margin-top: 5px;
+  margin-top: 4px;
 }
 
 #date {
-  font-size: 22px;
-  margin: 3px 0 12px;
+  font-size: 21px;
+  margin: 3px 0 10px;
 }
 
 .line {
   border-top: 2px solid black;
-  margin: 10px 0;
+  margin: 9px 0;
 }
 
 #temp {
@@ -49,13 +49,16 @@ body {
 }
 
 .data {
-  display: flex;
-  justify-content: space-around;
-  margin: 8px 0;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-.item {
-  width: 33%;
+.data td {
+  width: 33.33%;
+  text-align: center;
+  vertical-align: middle;
+  padding: 5px 1px;
 }
 
 .value {
@@ -65,7 +68,18 @@ body {
 
 .caption {
   font-size: 16px;
-  margin-top: 2px;
+  margin-top: 3px;
+}
+
+.sun-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 5px 0;
+}
+
+#sun {
+  font-size: 22px;
+  font-weight: bold;
 }
 
 h2 {
@@ -74,22 +88,22 @@ h2 {
 }
 
 #forecast {
-  display: flex;
-  justify-content: space-around;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-.day {
-  width: 33%;
+#forecast td {
+  width: 33.33%;
+  text-align: center;
+  vertical-align: middle;
   font-size: 19px;
   line-height: 1.5;
+  padding: 4px 1px;
 }
 
-.day strong {
+.day-date {
   font-size: 21px;
-}
-
-#sun {
-  font-size: 22px;
   font-weight: bold;
 }
 
@@ -112,42 +126,39 @@ h2 {
 
 <div class="line"></div>
 
-<div class="data">
-
-  <div class="item">
-    <div class="value" id="humidity">--%</div>
-    <div class="caption">Wilgotność</div>
-  </div>
-
-  <div class="item">
-    <div class="value" id="pressure">----</div>
-    <div class="caption">Ciśnienie hPa</div>
-  </div>
-
-  <div class="item">
-    <div class="value" id="wind">--</div>
-    <div class="caption">Wiatr km/h</div>
-  </div>
-
-</div>
+<table class="data">
+<tr>
+<td>
+  <div class="value" id="humidity">--%</div>
+  <div class="caption">Wilgotność</div>
+</td>
+<td>
+  <div class="value" id="pressure">----</div>
+  <div class="caption">Ciśnienie hPa</div>
+</td>
+<td>
+  <div class="value" id="wind">--</div>
+  <div class="caption">Wiatr km/h</div>
+</td>
+</tr>
+</table>
 
 <div class="line"></div>
 
-<div style="font-size:18px; font-weight:bold; margin:5px 0;">
-ZACHÓD SŁOŃCA
-</div>
-
+<div class="sun-title">ZACHÓD SŁOŃCA</div>
 <div id="sun">--:--</div>
 
 <div class="line"></div>
 
 <h2>PROGNOZA NA 3 DNI</h2>
 
-<div id="forecast">
-  <div class="day">--</div>
-  <div class="day">--</div>
-  <div class="day">--</div>
-</div>
+<table id="forecast">
+<tr>
+<td>--</td>
+<td>--</td>
+<td>--</td>
+</tr>
+</table>
 
 <div id="status">Oczekiwanie na dane...</div>
 
@@ -191,7 +202,7 @@ function updateClock() {
     d.getUTCFullYear();
 }
 
-function setWarsawClock(timeText, offset) {
+function setPolishClock(timeText) {
   var parts = timeText.split("T");
 
   if (parts.length !== 2) {
@@ -212,11 +223,9 @@ function setWarsawClock(timeText, offset) {
   var min = parseInt(timeParts[1], 10);
   var sec = parseInt(timeParts[2] || "0", 10);
 
-  var utcTime = Date.UTC(y, m - 1, day, h, min, sec);
-
-  // Przeliczenie czasu polskiego na rzeczywisty czas UTC.
-  // Zimą odejmujemy 1 godzinę, latem 2 godziny.
-  clockStart = utcTime - offset * 1000;
+  // Open-Meteo podaje już czas lokalny Polski.
+  // Nie dodajemy ani nie odejmujemy żadnej godziny.
+  clockStart = Date.UTC(y, m - 1, day, h, min, sec);
   clockStartTime = new Date().getTime();
 
   updateClock();
@@ -266,11 +275,8 @@ function getWeather() {
       var c = data.current;
       var d = data.daily;
 
-      if (data.utc_offset_seconds !== undefined && c.time) {
-        setWarsawClock(
-          c.time,
-          parseInt(data.utc_offset_seconds, 10)
-        );
+      if (c.time) {
+        setPolishClock(c.time);
       }
 
       if (c.temperature_2m !== undefined) {
@@ -307,7 +313,7 @@ function getWeather() {
       if (d.time && d.temperature_2m_min &&
           d.temperature_2m_max) {
 
-        var forecast = "";
+        var forecast = "<tr>";
         var i;
 
         for (i = 0; i < 3 && i < d.time.length; i++) {
@@ -315,12 +321,13 @@ function getWeather() {
           var dateLabel = p[2] + "." + p[1];
 
           forecast +=
-            '<div class="day">' +
-            '<strong>' + dateLabel + '</strong><br>' +
+            '<td><span class="day-date">' +
+            dateLabel + '</span><br>' +
             Math.round(d.temperature_2m_min[i]) + "° / " +
-            Math.round(d.temperature_2m_max[i]) + "°" +
-            '</div>';
+            Math.round(d.temperature_2m_max[i]) + "°</td>";
         }
+
+        forecast += "</tr>";
 
         document.getElementById("forecast").innerHTML =
           forecast;
