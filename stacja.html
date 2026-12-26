@@ -25,26 +25,10 @@ body {
   margin-top: 4px;
 }
 
-#date {
-  font-size: 21px;
-  margin: 3px 0 10px;
-}
-
-.line {
-  border-top: 2px solid black;
-  margin: 10px 0;
-}
-
-#temp {
-  font-size: 68px;
-  font-weight: bold;
-  margin: 3px 0;
-}
-
-#description {
-  font-size: 20px;
-  margin: 2px 0 8px;
-}
+#date { font-size: 21px; margin: 3px 0 10px; }
+.line { border-top: 2px solid black; margin: 10px 0; }
+#temp { font-size: 68px; font-weight: bold; margin: 3px 0; }
+#description { font-size: 20px; margin: 2px 0 8px; }
 
 .data {
   width: 100%;
@@ -145,12 +129,10 @@ body {
   <div class="value" id="humidity">--%</div>
   <div class="caption">Wilgotność</div>
 </td>
-
 <td>
   <div class="value" id="pressure">----</div>
   <div class="caption">Ciśnienie hPa</div>
 </td>
-
 <td>
   <div class="value">
     <div class="wind-box">
@@ -172,6 +154,9 @@ body {
 
 <script type="text/javascript">
 
+var timeOffset = 3600;
+var clockReady = false;
+
 var months = [
 "stycznia","lutego","marca","kwietnia",
 "maja","czerwca","lipca","sierpnia",
@@ -187,24 +172,22 @@ function pad(n) {
   return n < 10 ? "0" + n : "" + n;
 }
 
-/* ZEGAR - CZAS LOKALNY KINDLE */
+/* CZAS POLSKI - OFFSET POBIERANY Z SERWERA POGODOWEGO */
 
 function updateClock() {
-  var d = new Date();
+  var d = new Date(Date.now() + timeOffset * 1000);
 
   document.getElementById("clock").innerHTML =
-    pad(d.getHours()) + ":" +
-    pad(d.getMinutes()) + ":" +
-    pad(d.getSeconds());
+    pad(d.getUTCHours()) + ":" +
+    pad(d.getUTCMinutes()) + ":" +
+    pad(d.getUTCSeconds());
 
   document.getElementById("date").innerHTML =
-    days[d.getDay()] + ", " +
-    d.getDate() + " " +
-    months[d.getMonth()] + " " +
-    d.getFullYear();
+    days[d.getUTCDay()] + ", " +
+    d.getUTCDate() + " " +
+    months[d.getUTCMonth()] + " " +
+    d.getUTCFullYear();
 }
-
-/* KIERUNEK WIATRU */
 
 function setWindArrow(degrees) {
   var arrow = document.getElementById("windArrow");
@@ -215,8 +198,6 @@ function setWindArrow(degrees) {
 function showStatus(message) {
   document.getElementById("status").innerHTML = message;
 }
-
-/* POBIERANIE POGODY */
 
 function getWeather() {
 
@@ -254,6 +235,14 @@ function getWeather() {
 
       var c = data.current;
       var d = data.daily;
+
+      /* POBIERZ STREFĘ CZASOWĄ Z OPEN-METEO */
+
+      if (data.utc_offset_seconds !== undefined) {
+        timeOffset = parseInt(data.utc_offset_seconds, 10);
+        updateClock();
+        clockReady = true;
+      }
 
       if (c.temperature_2m !== undefined) {
         document.getElementById("temp").innerHTML =
@@ -313,6 +302,5 @@ getWeather();
 setInterval(getWeather, 30 * 60 * 1000);
 
 </script>
-
 </body>
 </html>
