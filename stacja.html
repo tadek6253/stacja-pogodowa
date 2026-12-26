@@ -77,20 +77,27 @@ function updateClock() {
 }
 
 function getWeather() {
-  var url = "https://api.open-meteo.com/v1/forecast?latitude=53.2394&longitude=20.1700&current=temperature_2m,relative_humidity_2m,apparent_temperature,pressure_msl,wind_speed_10m,weather_code&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FWarsaw&forecast_days=3";
+function getWeather() {
+  var url = "https://tadek6253.github.io/stacja-pogodowa/pogoda.json";
 
-  fetch(url)
-    .then(function(response) { return response.json(); })
-    .then(function(data) {
+  var request = new XMLHttpRequest();
+  request.open("GET", url, true);
+
+  request.onreadystatechange = function() {
+    if (request.readyState === 4 && request.status === 200) {
+      var data = JSON.parse(request.responseText);
       var c = data.current;
       var d = data.daily;
 
       document.getElementById("temp").textContent =
         Math.round(c.temperature_2m) + "°C";
+
       document.getElementById("humidity").textContent =
         c.relative_humidity_2m + "%";
+
       document.getElementById("pressure").textContent =
         Math.round(c.pressure_msl) + " hPa";
+
       document.getElementById("wind").textContent =
         Math.round(c.wind_speed_10m) + " km/h";
 
@@ -106,13 +113,14 @@ function getWeather() {
           Math.round(d.temperature_2m_min[i]) + "° / " +
           Math.round(d.temperature_2m_max[i]) + "°</p>";
       }
+
       document.getElementById("forecast").innerHTML =
         "<b>PROGNOZA</b>" + forecast;
-    })
-    .catch(function() {
-      document.getElementById("description").textContent =
-        "Brak połączenia z pogodą";
-    });
+    }
+  };
+
+  request.send();
+}
 }
 
 updateClock();
