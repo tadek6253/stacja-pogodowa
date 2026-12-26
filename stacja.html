@@ -3,134 +3,355 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stacja pogodowa</title>
+
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
+  padding: 18px;
   background: white;
   color: black;
   font-family: Arial, sans-serif;
   text-align: center;
-  margin: 12px;
 }
-h1 { font-size: 25px; margin: 5px; }
-#clock { font-size: 76px; font-weight: bold; margin-top: 20px; }
-#date { font-size: 22px; margin-top: 5px; }
-.line { border-top: 2px solid black; margin: 20px 5px; }
-#place { font-size: 26px; font-weight: bold; }
-#temp { font-size: 65px; font-weight: bold; margin: 12px; }
-#description { font-size: 23px; }
-.details {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 20px;
+
+#clock {
+  font-size: 88px;
+  font-weight: bold;
+  margin-top: 15px;
+  line-height: 1.2;
 }
-.item { border: 2px solid black; padding: 10px 4px; }
-.value { font-size: 26px; font-weight: bold; }
-.caption { font-size: 17px; }
-#forecast { font-size: 19px; margin-top: 18px; }
+
+#date {
+  font-size: 25px;
+  margin: 8px 0 25px 0;
+}
+
+.line {
+  border-top: 2px solid black;
+  margin: 15px 0;
+}
+
+#temp {
+  font-size: 76px;
+  font-weight: bold;
+  margin: 10px 0;
+}
+
+#description {
+  font-size: 22px;
+  margin: 8px 0 18px 0;
+}
+
+.data {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+
+.item {
+  width: 45%;
+  margin: 8px 0;
+}
+
+.value {
+  font-size: 30px;
+  font-weight: bold;
+}
+
+.caption {
+  font-size: 18px;
+  margin-top: 4px;
+}
+
+h2 {
+  font-size: 25px;
+  margin: 12px 0;
+}
+
+#forecast {
+  display: flex;
+  justify-content: space-around;
+}
+
+.day {
+  width: 32%;
+  font-size: 19px;
+  line-height: 1.6;
+}
+
+.day strong {
+  font-size: 23px;
+}
+
+#sun {
+  font-size: 23px;
+  font-weight: bold;
+  margin: 8px 0;
+}
+
+#status {
+  font-size: 14px;
+  margin-top: 15px;
+}
 </style>
 </head>
+
 <body>
 
-<h1>MOJA STACJA POGODOWA</h1>
-<div id="clock">--:--</div>
-<div id="date"></div>
+<div id="clock">--:--:--</div>
+<div id="date">Ładowanie daty...</div>
 
 <div class="line"></div>
 
-<div id="place">DZIAŁDOWO</div>
 <div id="temp">--°C</div>
 <div id="description">Pobieranie pogody...</div>
 
-<div class="details">
+<div class="line"></div>
+
+<div class="data">
+
   <div class="item">
     <div class="value" id="humidity">--%</div>
     <div class="caption">Wilgotność</div>
   </div>
+
   <div class="item">
-    <div class="value" id="pressure">-- hPa</div>
-    <div class="caption">Ciśnienie</div>
+    <div class="value" id="pressure">--</div>
+    <div class="caption">Ciśnienie hPa</div>
   </div>
+
   <div class="item">
-    <div class="value" id="wind">-- km/h</div>
-    <div class="caption">Wiatr</div>
+    <div class="value" id="wind">--</div>
+    <div class="caption">Wiatr km/h</div>
   </div>
+
   <div class="item">
-    <div class="value" id="sun">--</div>
+    <div class="value" id="sun">--:--</div>
     <div class="caption">Zachód słońca</div>
   </div>
+
 </div>
 
-<div id="forecast">Prognoza będzie dostępna po pobraniu danych.</div>
+<div class="line"></div>
 
-<script>
+<h2>PROGNOZA NA 3 DNI</h2>
+
+<div id="forecast">
+  <div class="day">--</div>
+  <div class="day">--</div>
+  <div class="day">--</div>
+</div>
+
+<div class="line"></div>
+
+<div id="status">Oczekiwanie na dane pogodowe...</div>
+
+<script type="text/javascript">
+
+var warsawOffset = null;
+var clockStart = null;
+var clockStartTime = null;
+
+var months = [
+  "stycznia", "lutego", "marca", "kwietnia",
+  "maja", "czerwca", "lipca", "sierpnia",
+  "września", "października", "listopada", "grudnia"
+];
+
+var days = [
+  "niedziela", "poniedziałek", "wtorek",
+  "środa", "czwartek", "piątek", "sobota"
+];
+
+function pad(n) {
+  return n < 10 ? "0" + n : "" + n;
+}
+
 function updateClock() {
-  var now = new Date();
-  document.getElementById("clock").textContent =
-    now.toLocaleTimeString("pl-PL", {hour:"2-digit", minute:"2-digit"});
-  document.getElementById("date").textContent =
-    now.toLocaleDateString("pl-PL", {
-      weekday:"long", day:"numeric", month:"long", year:"numeric"
-    });
+  var d;
+
+  if (clockStart !== null) {
+    var now = new Date().getTime();
+    d = new Date(clockStart + (now - clockStartTime));
+  } else {
+    d = new Date();
+  }
+
+  var hours = pad(d.getUTCHours());
+  var minutes = pad(d.getUTCMinutes());
+  var seconds = pad(d.getUTCSeconds());
+
+  document.getElementById("clock").innerHTML =
+    hours + ":" + minutes + ":" + seconds;
+
+  var dateText =
+    days[d.getUTCDay()] + ", " +
+    d.getUTCDate() + " " +
+    months[d.getUTCMonth()] + " " +
+    d.getUTCFullYear();
+
+  document.getElementById("date").innerHTML = dateText;
+}
+
+function setWarsawClock(timeText, offset) {
+  var parts = timeText.split("T");
+
+  if (parts.length !== 2) {
+    return false;
+  }
+
+  var dateParts = parts[0].split("-");
+  var timeParts = parts[1].split(":");
+
+  if (dateParts.length !== 3 || timeParts.length < 2) {
+    return false;
+  }
+
+  var y = parseInt(dateParts[0], 10);
+  var m = parseInt(dateParts[1], 10);
+  var day = parseInt(dateParts[2], 10);
+  var h = parseInt(timeParts[0], 10);
+  var min = parseInt(timeParts[1], 10);
+  var sec = parseInt(timeParts[2] || "0", 10);
+
+  var utcTime = Date.UTC(y, m - 1, day, h, min, sec);
+
+  clockStart = utcTime - offset * 1000;
+  clockStartTime = new Date().getTime();
+
+  updateClock();
+  return true;
+}
+
+function showError(message) {
+  document.getElementById("status").innerHTML = message;
 }
 
 function getWeather() {
-function getWeather() {
-  var url = "https://tadek6253.github.io/stacja-pogodowa/pogoda.json";
+  var url =
+    "https://tadek6253.github.io/stacja-pogodowa/pogoda.json?t=" +
+    new Date().getTime();
 
   var request = new XMLHttpRequest();
-  request.open("GET", url, true);
 
-  request.onreadystatechange = function() {
-    if (request.readyState === 4) {
-  document.getElementById("description").textContent =
-    "Status pobierania: " + request.status;
-}
-    if (request.readyState === 4 && request.status === 200) {
-      var data = JSON.parse(request.responseText);
+  try {
+    request.open("GET", url, true);
+    request.onreadystatechange = function() {
+
+      if (request.readyState !== 4) {
+        return;
+      }
+
+      if (request.status !== 200) {
+        showError("Błąd pobierania pogody. Kod: " + request.status);
+        return;
+      }
+
+      var data;
+
+      try {
+        data = JSON.parse(request.responseText);
+      } catch (e) {
+        showError("Błąd odczytu danych pogodowych.");
+        return;
+      }
+
+      if (!data.current || !data.daily) {
+        showError("Brak danych pogodowych w pliku.");
+        return;
+      }
+
       var c = data.current;
       var d = data.daily;
 
-      document.getElementById("temp").textContent =
-        Math.round(c.temperature_2m) + "°C";
+      if (data.utc_offset_seconds !== undefined && c.time) {
+        var offset = parseInt(data.utc_offset_seconds, 10);
 
-      document.getElementById("humidity").textContent =
-        c.relative_humidity_2m + "%";
-
-      document.getElementById("pressure").textContent =
-        Math.round(c.pressure_msl) + " hPa";
-
-      document.getElementById("wind").textContent =
-        Math.round(c.wind_speed_10m) + " km/h";
-
-      document.getElementById("description").textContent =
-        "Odczuwalna: " + Math.round(c.apparent_temperature) + "°C";
-
-      document.getElementById("sun").textContent =
-        d.sunset[0].substring(11,16);
-
-      var forecast = "";
-      for (var i = 0; i < 3; i++) {
-        forecast += "<p>" + d.time[i] + "<br>" +
-          Math.round(d.temperature_2m_min[i]) + "° / " +
-          Math.round(d.temperature_2m_max[i]) + "°</p>";
+        if (!isNaN(offset)) {
+          setWarsawClock(c.time, offset);
+        }
       }
 
-      document.getElementById("forecast").innerHTML =
-        "<b>PROGNOZA</b>" + forecast;
-    }
-  };
+      if (c.temperature_2m !== undefined) {
+        document.getElementById("temp").innerHTML =
+          Math.round(c.temperature_2m) + "°C";
+      }
 
-  request.send();
-}
+      if (c.relative_humidity_2m !== undefined) {
+        document.getElementById("humidity").innerHTML =
+          Math.round(c.relative_humidity_2m) + "%";
+      }
+
+      if (c.pressure_msl !== undefined) {
+        document.getElementById("pressure").innerHTML =
+          Math.round(c.pressure_msl);
+      }
+
+      if (c.wind_speed_10m !== undefined) {
+        document.getElementById("wind").innerHTML =
+          Math.round(c.wind_speed_10m);
+      }
+
+      if (c.apparent_temperature !== undefined) {
+        document.getElementById("description").innerHTML =
+          "Odczuwalna: " +
+          Math.round(c.apparent_temperature) + "°C";
+      }
+
+      if (d.sunset && d.sunset.length > 0) {
+        document.getElementById("sun").innerHTML =
+          d.sunset[0].substring(11, 16);
+      }
+
+      if (d.time && d.temperature_2m_min &&
+          d.temperature_2m_max) {
+
+        var forecast = "";
+        var i;
+
+        for (i = 0; i < 3 && i < d.time.length; i++) {
+          var dateParts = d.time[i].split("-");
+          var dateLabel = dateParts[2] + "." + dateParts[1];
+
+          forecast +=
+            '<div class="day">' +
+            '<strong>' + dateLabel + '</strong><br>' +
+            Math.round(d.temperature_2m_min[i]) + "° / " +
+            Math.round(d.temperature_2m_max[i]) + "°" +
+            '</div>';
+        }
+
+        document.getElementById("forecast").innerHTML =
+          forecast;
+      }
+
+      showError("Dane pogodowe: aktualne.");
+    };
+
+    request.onerror = function() {
+      showError("Nie udało się połączyć z pogodą.");
+    };
+
+    request.send(null);
+
+  } catch (e) {
+    showError("Błąd połączenia.");
+  }
 }
 
 updateClock();
-setInterval(updateClock, 30000);
+setInterval(updateClock, 1000);
+
 getWeather();
-setInterval(getWeather, 1800000);
+setInterval(getWeather, 30 * 60 * 1000);
+
 </script>
 
 </body>
