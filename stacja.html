@@ -113,13 +113,11 @@ body {
   font-size: 18px;
   font-weight: bold;
   margin: 7px 0;
-  text-align: center;
 }
 
 #sun {
   font-size: 24px;
   font-weight: bold;
-  text-align: center;
 }
 
 #status {
@@ -189,7 +187,7 @@ function pad(n) {
   return n < 10 ? "0" + n : "" + n;
 }
 
-/* ZEGAR - bezpośrednio z czasu Kindle */
+/* ZEGAR - CZAS LOKALNY KINDLE */
 
 function updateClock() {
   var d = new Date();
@@ -206,20 +204,13 @@ function updateClock() {
     d.getFullYear();
 }
 
-/* STRZAŁKA KIERUNKU WIATRU */
+/* KIERUNEK WIATRU */
 
 function setWindArrow(degrees) {
   var arrow = document.getElementById("windArrow");
-
-  /* Dane meteorologiczne określają, SKĄD wieje wiatr.
-     Strzałka pokazuje, DOKĄD wieje wiatr. */
-
   var angle = (Number(degrees) + 180) % 360;
-
   arrow.style.transform = "rotate(" + angle + "deg)";
 }
-
-/* KOMUNIKATY */
 
 function showStatus(message) {
   document.getElementById("status").innerHTML = message;
@@ -236,7 +227,6 @@ function getWeather() {
   var request = new XMLHttpRequest();
 
   try {
-
     request.open("GET", url, true);
 
     request.onreadystatechange = function() {
